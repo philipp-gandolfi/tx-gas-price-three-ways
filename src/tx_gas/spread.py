@@ -116,3 +116,19 @@ def write_monthly(months: list[Month], path: Path) -> None:
             w.writerow(
                 [m.month, m.plants, m.weighted_cost, m.median_plant_cost, m.hub, m.missing_cost]
             )
+
+
+def read_monthly(path: Path) -> list[Month]:
+    """The aggregated CSV written by write_monthly."""
+    with path.open(newline="") as handle:
+        return [
+            Month(
+                month=r["month"],
+                plants=int(r["plants"]),
+                weighted_cost=float(r["weighted_cost"]),
+                median_plant_cost=float(r["median_plant_cost"]),
+                hub=float(r["hub"]) if r["hub"] else None,
+                missing_cost=int(r["missing_cost"]),
+            )
+            for r in csv.DictReader(handle)
+        ]

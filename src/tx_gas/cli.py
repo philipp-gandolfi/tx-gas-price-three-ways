@@ -18,7 +18,7 @@ def render(months: list[Month]) -> str:
     ]
     for m in months:
         hub = f"{m.hub:.2f}" if m.hub is not None else "-"
-        spread = f"{m.weighted_cost - m.hub:+.2f}" if m.hub is not None else "-"
+        spread = f"{round(m.weighted_cost - m.hub, 2) + 0.0:+.2f}" if m.hub is not None else "-"
         lines.append(
             f"{m.month:<9}{m.plants:>7}{m.weighted_cost:>11.2f}{m.median_plant_cost:>14.2f}"
             f"{hub:>8}{spread:>8}{m.missing_cost:>9}"
@@ -43,6 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     mo.add_argument("receipts", type=Path)
     mo.add_argument("hub", type=Path)
     mo.add_argument("--out", type=Path, required=True)
+    tb = sub.add_parser("table", help="print the published monthly aggregates, selected months")
+    tb.add_argument("path", type=Path)
+    tb.add_argument("--months", required=True, help="comma-separated YYYY-MM")
     c = sub.add_parser("compare", help="compare PUDL receipts with a hub price series")
     c.add_argument("receipts", type=Path)
     c.add_argument("hub", type=Path)
@@ -57,6 +60,12 @@ def main(argv: list[str] | None = None) -> int:
         from tx_gas.fetch import fetch_hub
 
         print(f"Wrote {fetch_hub(args.destination)}")
+        return 0
+    if args.command == "table":
+        from tx_gas.spread import read_monthly
+
+        wanted = set(args.months.split(","))
+        print(render([m for m in read_monthly(args.path) if m.month in wanted]))
         return 0
     if args.command == "monthly":
         from tx_gas.spread import write_monthly

@@ -54,6 +54,26 @@ Every report closes with the three caveats: hub is not delivered, neither is a b
 
 `bill.py` adds the third number as a **synthetic** household bill: a fixed customer charge, delivery per therm and a supply charge that follows the wholesale price. The demo shows how a hub move of a given size reaches such a bill only in part. All tariff values are inputs; the demo's are invented.
 
+## Results: Texas plants, 2021 to 2025
+
+The notebook [`notebooks/three_prices.ipynb`](notebooks/three_prices.ipynb) prints all 60 months; a test executes it on every run. For six months, `tx-gas table data/tx_gas_monthly_2021_2025.csv --months ...` prints:
+
+```text
+Month     Plants  Delivered  Median plant     Hub  Spread  No cost
+2021-01      101       2.89          2.84    2.71   +0.18        0
+2021-02      104      58.75         60.17    5.35  +53.40        0
+2021-03      102       3.06          2.99    2.62   +0.44        0
+2025-01      118       4.13          4.16    4.13   +0.00        0
+2025-06      116       2.84          2.84    3.02   -0.18        0
+2025-12      117       3.19          3.24    4.26   -1.07        0
+Dollars per MMBtu. Delivered: energy-weighted cost of gas received by plants.
+- A hub price is a wholesale benchmark at one trading point; delivered cost adds transport and contract terms, and differs by plant.
+- Neither is a household bill: delivered prices to homes and total spending are different measures again.
+- EIA does not publish fuel cost for every plant; missing costs are counted, never filled.
+```
+
+Data retrieved 6 December 2026: EIA-923 receipts from PUDL's stable release, aggregated by month without plant, utility or supplier names, and the Henry Hub monthly spot price from EIA.
+
 ## Run the checks
 
 ```sh
@@ -65,7 +85,7 @@ pytest -q
 
 ## Status: alpha
 
-No Texas figures are published here yet: the demo uses invented receipts and prices, and real numbers appear when you export from PUDL and add a hub series. A monthly average hides daily spikes, which matter most in cold weather.
+The household bill is synthetic: no public monthly bill series is used, so the third number shows structure, not a fact. A monthly hub average hides daily spikes, which matter most in a cold spell. EIA does not publish fuel cost for every receipt; missing costs are counted, never filled. The demo under "What you will see" runs on invented MODEL receipts.
 
 ## How this was built
 
