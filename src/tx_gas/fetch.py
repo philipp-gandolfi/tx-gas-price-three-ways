@@ -4,7 +4,8 @@
   (table out_eia923__fuel_receipts_costs, stable release, Parquet on AWS Open Data).
   Only seven columns are kept, and only Texas gas receipts; no plant, utility or supplier
   name leaves this step, and the raw file is not committed.
-- Hub price: Henry Hub natural gas spot price, monthly, from FRED (series MHHNGSP, source EIA).
+- Hub price: Henry Hub natural gas spot price, monthly, from EIA's own history file
+  (RNGWHHDm.xls); FRED's copy of the same EIA series (MHHNGSP) is the fallback.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ PUDL = (
     "out_eia923__fuel_receipts_costs.parquet"
 )
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=MHHNGSP"
+EIA_HUB = "https://www.eia.gov/dnav/ng/hist_xls/RNGWHHDm.xls"
 COLUMNS = [
     "report_date",
     "plant_id_eia",
@@ -48,9 +50,34 @@ def hub_rows(text: str) -> list[tuple[str, float]]:
     return out
 
 
+def excel_month(serial: float) -> str:
+    """Excel 1900-system serial date to YYYY-MM (serial 1 is 1900-01-01; day 0 is 1899-12-30)."""
+    from datetime import date, timedelta
+
+    return (date(1899, 12, 30) + timedelta(days=int(serial))).strftime("%Y-%m")
+
+
+def _eia_rows() -> list[tuple[str, float]]:  # pragma: no cover - network
+    import xlrd  # only needed here: pip install xlrd
+
+    with urllib.request.urlopen(urllib.request.Request(EIA_HUB, headers=UA), timeout=120) as r:
+        book = xlrd.open_workbook(file_contents=r.read())
+    sheet = book.sheet_by_name("Data 1")
+    out = []
+    for i in range(sheet.nrows):
+        when, price = sheet.cell_value(i, 0), sheet.cell_value(i, 1)
+        if isinstance(when, float) and isinstance(price, float):
+            out.append((excel_month(when), price))
+    return out
+
+
 def fetch_hub(destination: Path) -> Path:  # pragma: no cover - network
-    with urllib.request.urlopen(urllib.request.Request(FRED, headers=UA), timeout=120) as r:
-        rows = hub_rows(r.read().decode("utf-8-sig"))
+    try:
+        rows, source = _eia_rows(), EIA_HUB
+    except Exception as error:  # noqa: BLE001 - fall back to FRED's copy of the EIA series
+        print(f"EIA file failed ({error}); trying FRED")
+        with urllib.request.urlopen(urllib.request.Request(FRED, headers=UA), timeout=120) as r:
+            rows, source = hub_rows(r.read().decode("utf-8-sig")), FRED
     destination.mkdir(parents=True, exist_ok=True)
     path = destination / "henry_hub_monthly.csv"
     with path.open("w", newline="") as handle:
@@ -58,9 +85,9 @@ def fetch_hub(destination: Path) -> Path:  # pragma: no cover - network
         w.writerow(["month", "price_per_mmbtu"])
         w.writerows(rows)
     (destination / "henry_hub_monthly_SOURCE.txt").write_text(
-        f"Retrieved {_stamp()} (UTC) from {FRED}\n"
-        "Henry Hub Natural Gas Spot Price, dollars per million Btu, monthly, not seasonally "
-        "adjusted (FRED series MHHNGSP; source: U.S. Energy Information Administration).\n"
+        f"Retrieved {_stamp()} (UTC) from {source}\n"
+        "Henry Hub Natural Gas Spot Price, dollars per million Btu, monthly "
+        "(U.S. Energy Information Administration).\n"
     )
     return path
 

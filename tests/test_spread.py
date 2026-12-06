@@ -59,3 +59,10 @@ def test_fred_rows_skip_missing_values() -> None:
 
     text = "observation_date,MHHNGSP\n2021-01-01,2.71\n2021-02-01,.\n2021-03-01,2.62\n"
     assert hub_rows(text) == [("2021-01", 2.71), ("2021-03", 2.62)]
+
+
+def test_excel_serial_month() -> None:
+    from tx_gas.fetch import excel_month
+
+    assert excel_month(44197.0) == "2021-01"  # 2021-01-01
+    assert excel_month(45992.0) == "2025-12"

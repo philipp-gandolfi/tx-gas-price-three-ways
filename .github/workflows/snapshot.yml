@@ -30,7 +30,7 @@ jobs:
         run: python -m pip install -e .
       - name: Fetch and build
         run: |
-          python -m pip install pyarrow
+          python -m pip install pyarrow xlrd
           tx-gas fetch-pudl --first-year 2021 --last-year 2025 --destination fetched
           tx-gas fetch-hub --destination data
           tx-gas monthly fetched/pudl_tx_gas_receipts.csv data/henry_hub_monthly.csv --out data/tx_gas_monthly_2021_2025.csv
