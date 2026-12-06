@@ -1,0 +1,1 @@
+Retrieved 2026-12-06 (UTC) from https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/stable/out_eia923__fuel_receipts_costs.parquet: Texas gas receipts 2021-2025, aggregated by month; no plant, utility or supplier names kept.

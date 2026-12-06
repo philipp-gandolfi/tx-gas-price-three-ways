@@ -1,0 +1,2 @@
+Retrieved 2026-12-06 (UTC) from https://www.eia.gov/dnav/ng/hist_xls/RNGWHHDm.xls
+Henry Hub Natural Gas Spot Price, dollars per million Btu, monthly (U.S. Energy Information Administration).
