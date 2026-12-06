@@ -33,11 +33,38 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"tx-gas {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("demo", help="compare bundled MODEL receipts with a MODEL hub series")
+    fp = sub.add_parser("fetch-pudl", help="download Texas gas receipts from PUDL (needs pyarrow)")
+    fp.add_argument("--first-year", type=int, required=True)
+    fp.add_argument("--last-year", type=int, required=True)
+    fp.add_argument("--destination", type=Path, default=Path("fetched"))
+    fh = sub.add_parser("fetch-hub", help="download the monthly Henry Hub spot price from FRED")
+    fh.add_argument("--destination", type=Path, default=Path("data"))
+    mo = sub.add_parser("monthly", help="write the monthly comparison to a CSV")
+    mo.add_argument("receipts", type=Path)
+    mo.add_argument("hub", type=Path)
+    mo.add_argument("--out", type=Path, required=True)
     c = sub.add_parser("compare", help="compare PUDL receipts with a hub price series")
     c.add_argument("receipts", type=Path)
     c.add_argument("hub", type=Path)
     c.add_argument("--state", default="TX")
     args = parser.parse_args(argv)
+    if args.command == "fetch-pudl":
+        from tx_gas.fetch import fetch_pudl
+
+        print(f"Wrote {fetch_pudl(args.first_year, args.last_year, args.destination)}")
+        return 0
+    if args.command == "fetch-hub":
+        from tx_gas.fetch import fetch_hub
+
+        print(f"Wrote {fetch_hub(args.destination)}")
+        return 0
+    if args.command == "monthly":
+        from tx_gas.spread import write_monthly
+
+        months = monthly(read_receipts(args.receipts), read_hub(args.hub))
+        write_monthly(months, args.out)
+        print(render(months))
+        return 0
     if args.command == "compare":
         print(render(monthly(read_receipts(args.receipts), read_hub(args.hub), args.state)))
         return 0

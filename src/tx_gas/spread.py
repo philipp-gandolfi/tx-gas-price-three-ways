@@ -106,3 +106,13 @@ def monthly(receipts: list[Receipt], hub: dict[str, float], state: str = "TX") -
             )
         )
     return out
+
+
+def write_monthly(months: list[Month], path: Path) -> None:
+    with path.open("w", newline="") as handle:
+        w = csv.writer(handle)
+        w.writerow(["month", "plants", "weighted_cost", "median_plant_cost", "hub", "missing_cost"])
+        for m in months:
+            w.writerow(
+                [m.month, m.plants, m.weighted_cost, m.median_plant_cost, m.hub, m.missing_cost]
+            )

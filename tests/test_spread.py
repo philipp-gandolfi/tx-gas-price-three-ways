@@ -52,3 +52,10 @@ def test_synthetic_bill_moves_less_than_the_hub() -> None:
     b = bill(t, 50, 3.0)
     assert b.total == pytest.approx(20 + 50 * (0.5 + 0.3 + 0.1))
     assert 0 < pass_through(t, 50, 3.0, 3.3) < 10
+
+
+def test_fred_rows_skip_missing_values() -> None:
+    from tx_gas.fetch import hub_rows
+
+    text = "observation_date,MHHNGSP\n2021-01-01,2.71\n2021-02-01,.\n2021-03-01,2.62\n"
+    assert hub_rows(text) == [("2021-01", 2.71), ("2021-03", 2.62)]
