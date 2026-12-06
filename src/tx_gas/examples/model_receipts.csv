@@ -1,0 +1,8 @@
+report_date,plant_id_eia,state,fuel_type_code_pudl,fuel_received_mmbtu,fuel_cost_per_mmbtu
+2026-01-01,M1,TX,gas,900000,3.40
+2026-01-01,M2,TX,gas,300000,3.95
+2026-01-01,M3,TX,gas,200000,
+2026-01-01,M4,LA,gas,500000,3.10
+2026-02-01,M1,TX,gas,850000,3.10
+2026-02-01,M2,TX,gas,280000,3.70
+2026-02-01,M5,TX,coal,400000,1.90

@@ -1,0 +1,65 @@
+"""Command line: tx-gas demo | compare RECEIPTS.csv HUB.csv."""
+
+from __future__ import annotations
+
+import argparse
+from importlib import resources
+from pathlib import Path
+
+from tx_gas import __version__
+from tx_gas.bill import Tariff, bill, pass_through
+from tx_gas.spread import CAVEATS, Month, monthly, read_hub, read_receipts
+
+
+def render(months: list[Month]) -> str:
+    lines = [
+        f"{'Month':<9}{'Plants':>7}{'Delivered':>11}{'Median plant':>14}"
+        f"{'Hub':>8}{'Spread':>8}{'No cost':>9}"
+    ]
+    for m in months:
+        hub = f"{m.hub:.2f}" if m.hub is not None else "-"
+        spread = f"{m.weighted_cost - m.hub:+.2f}" if m.hub is not None else "-"
+        lines.append(
+            f"{m.month:<9}{m.plants:>7}{m.weighted_cost:>11.2f}{m.median_plant_cost:>14.2f}"
+            f"{hub:>8}{spread:>8}{m.missing_cost:>9}"
+        )
+    lines.append("Dollars per MMBtu. Delivered: energy-weighted cost of gas received by plants.")
+    lines += [f"- {c}" for c in CAVEATS]
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="tx-gas")
+    parser.add_argument("--version", action="version", version=f"tx-gas {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("demo", help="compare bundled MODEL receipts with a MODEL hub series")
+    c = sub.add_parser("compare", help="compare PUDL receipts with a hub price series")
+    c.add_argument("receipts", type=Path)
+    c.add_argument("hub", type=Path)
+    c.add_argument("--state", default="TX")
+    args = parser.parse_args(argv)
+    if args.command == "compare":
+        print(render(monthly(read_receipts(args.receipts), read_hub(args.hub), args.state)))
+        return 0
+    base = resources.files("tx_gas").joinpath("examples")
+    with resources.as_file(base) as folder:
+        months = monthly(
+            read_receipts(folder / "model_receipts.csv"), read_hub(folder / "model_hub.csv")
+        )
+    print("MODEL data: invented receipts and hub prices; not EIA or market figures.")
+    print(render(months))
+    tariff = Tariff(customer_charge=20.0, delivery_per_therm=0.45, supply_markup_per_therm=0.10)
+    jan, feb = months[0], months[1]
+    if jan.hub is not None and feb.hub is not None:
+        b = bill(tariff, 60, jan.hub)
+        change = pass_through(tariff, 60, jan.hub, feb.hub)
+        print(
+            f"Third number, a SYNTHETIC bill: 60 therms at a {jan.hub:.2f} hub price = "
+            f"${b.total:.2f}; supply is {b.supply_share:.0%} of it. The hub moved "
+            f"{(feb.hub / jan.hub - 1) * 100:+.1f}%; this bill moves {change:+.1f}%."
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
